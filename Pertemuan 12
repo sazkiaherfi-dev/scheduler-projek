@@ -1,0 +1,38 @@
+scheduler-projek/
+├── .github/                      # Konfigurasi GitHub Actions
+├── docs/                         # Semua file catatan & dokumentasi kuliah (dipindah dari root)
+│   ├── pertemuan/                # Khusus catatan mingguan
+│   │   ├── pertemuan 2
+│   │   ├── Pertemuan 3
+│   │   ├── pertemuan 5
+│   │   ├── pertemuan 6
+│   │   ├── review - pertemuan 6
+│   │   └── Pertemuan 11
+│   ├── 3 Ide, dan tema untuk website
+│   ├── catatan - DefinisiMasalah
+│   ├── catatan-spesisifikasiProjek
+│   ├── checklist_mvp
+│   ├── Definisi_masalah
+│   ├── HowToRun.md
+│   ├── Idea 3 tittle
+│   └── spesifikasi_projek
+├── prisma/                       # Database schema & migrasi (dipindah dari dalam back-end/)
+│   └── schema.prisma
+├── public/                       # KHUSUS tampilan Frontend (dipindah dari dalam back-end/)
+│   ├── js/                       # Script client-side
+│   ├── index.html                # Versi terbaru (26/11)
+│   ├── login.html                # Versi terbaru (25/11)
+│   └── study-space.html          # Versi terbaru (21/10)
+├── src/                          # KHUSUS logika Backend (dipindah dari dalam back-end/)
+│   ├── middleware/               # Auth guard & error handler
+│   ├── routes/                   # Daftar endpoint API
+│   └── index.js                  # Server utama Express/Node.js (versi 25/11)
+├── test/                         # File testing (dipindah dari dalam back-end/)
+├── .env                          # Environment variables aktif (ambil dari back-end/)
+├── .gitignore                    # Abaikan node_modules, .env, & file video
+├── docker-compose.yml            # Konfigurasi Docker (ambil dari back-end/)
+├── node_modules/                 # Dependensi terinstall (ambil dari back-end/)
+├── package.json                  # Daftar package aktif (ambil dari back-end/)
+├── package-lock.json             # Lockfile aktif (ambil dari back-end/)
+├── README.md                     # Panduan utama proyek di halaman depan GitHub
+└── vercel.json                   # Konfigurasi deploy Vercel (ambil dari back-end/)
