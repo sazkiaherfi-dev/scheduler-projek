@@ -1,27 +1,17 @@
 Permasalahan & Project Review 
 1. Finding Bug
-Kegagalan Autentikasi Login (POST /api/auth/login): Proses masuk akun sempat gagal memproses kredensial pada environment production / koneksi database cloud.
-
+Kegagalan Autentikasi Login (POST /api/auth/login): 
+Proses masuk akun sempat gagal memproses kredensial pada environment production / koneksi database cloud.
 Timeout Koneksi Basis Data Serverless: Koneksi ke Neon PostgreSQL di Vercel sempat mengalami timeout atau putus saat cold start / idle.
-
 Tombol "Masuk sebagai Demo" Tidak Tampil di Browser: Meskipun elemen #demoEntry dan #demoButton sudah ada di back-end/login.html, tampilan di scheduler-projek.vercel.app/login.html sempat menampilkan versi lama sebelum merge dan push ke branch main.
-
 Routing & Respons API: Endpoint tertentu (seperti penghapusan tugas DELETE /api/tasks/:id) sempat mengembalikan respons 404 alih-alih JSON yang konsisten.
-
 Kebocoran Status Unit Test: Beberapa pengujian di test suite (task.test.js) saling memengaruhi data saat dijalankan bersamaan.
-
 2. Fixing Bug
 Perbaikan Koneksi & Konfigurasi Environment: Menyesuaikan variabel DATABASE_URL / koneksi Neon PostgreSQL serta penanganan error try...catch pada alur autentikasi dan query backend.
-
 Sinkronisasi Branch & Deployment Vercel: Melakukan pull, merge dari v1.0_dev ke main, dan push ke GitHub agar build terbaru (login.html, pengujian, dan konfigurasi) ter-update.
-
 Standarisasi Router & Validasi: Merapikan penanganan rute Express dan validasi input agar respons error lebih terstruktur dan aman.
-
 Isolasi Unit Test: Menambahkan pembersihan data antar-test case agar hasil npm test konsisten (all passed).
-
 3. Add Small Features
 Akses "Masuk sebagai Demo" (#demoButton): Menyediakan tombol masuk cepat ke ruang demo melalui endpoint /api/auth/demo pada halaman login.html untuk mempermudah pengujian tanpa mendaftar akun baru.
-
 Penambahan Unit Test Tambahan: Menambahkan skenario pengujian baru seperti demo-validation.test.js dan auth-middleware.test.js untuk memperkuat cakupan uji fitur autentikasi dan mode demo.
-
 Dukungan Tema Gelap (Dark Mode) pada Halaman Login: Mengaktifkan darkMode: 'class' dengan Tailwind CSS pada login.html agar selaras dengan antarmuka aplikasi.
