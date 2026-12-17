@@ -8,6 +8,7 @@ require('dotenv').config();
 const scheduleRoutes = require('./routes/schedules');
 const taskRoutes = require('./routes/tasks');
 const authRoutes = require('./routes/auth');
+const studySessionRoutes = require('./routes/study-sessions');
 const { getSessionUserId, setSessionCookie } = require('./middleware/auth');
 
 const app = express();
@@ -21,7 +22,10 @@ const GUEST_ENABLED_PAGES = ['/', '/index.html', '/study-space.html'];
 const BLOCKED_PATHS = /^\/(\.env|prisma|routes|middleware|test|node_modules|package(-lock)?\.json|docker-compose\.yml|vercel\.json|index\.js)/i;
 
 // Middleware dasar
-app.use(cors());
+app.use(cors({
+  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(origin => origin.trim()) : true,
+  credentials: true
+}));
 app.use(express.json());
 
 // 1. Blokir akses langsung ke file-file internal backend
@@ -64,6 +68,7 @@ app.use(express.static(__dirname));
 app.use('/api/auth', authRoutes);
 app.use('/api/schedules', scheduleRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/study-sessions', studySessionRoutes);
 
 // 5. Pastikan endpoint API yang tidak terdaftar selalu membalas JSON 404
 app.use('/api', (req, res) => {

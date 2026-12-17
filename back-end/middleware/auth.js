@@ -2,10 +2,19 @@ const crypto = require('crypto');
 
 const SESSION_COOKIE = 'scheduler_session';
 const SESSION_DURATION_SECONDS = 7 * 24 * 60 * 60;
-const sessionSecret = process.env.AUTH_TOKEN_SECRET || 'scheduler-projek-demo-secret-key-2026';
+const sessionSecret = process.env.AUTH_TOKEN_SECRET || process.env.JWT_SECRET;
+
+if (!sessionSecret) {
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('AUTH_TOKEN_SECRET wajib dikonfigurasi pada environment production');
+    }
+    console.warn('Peringatan: gunakan AUTH_TOKEN_SECRET pada environment production');
+}
+
+const effectiveSessionSecret = sessionSecret || 'scheduler-projek-development-only-secret';
 
 function sign(value) {
-    return crypto.createHmac('sha256', sessionSecret).update(value).digest('base64url');
+    return crypto.createHmac('sha256', effectiveSessionSecret).update(value).digest('base64url');
 }
 
 function createSessionToken(userId, now = Date.now(), isDemo = false) {

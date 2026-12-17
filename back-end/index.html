@@ -69,8 +69,8 @@
                     </div>
                     <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border-t-4 border-blue-500 text-center">
                         <h3 class="text-gray-500 dark:text-gray-400 font-bold mb-2">JADWAL TERDEKAT</h3>
-                        <p class="text-xl font-bold text-gray-800 dark:text-white mt-4">Algoritma Lanjut</p>
-                        <p class="text-sm text-gray-500">10:00 - 12:30</p>
+                        <p class="text-xl font-bold text-gray-800 dark:text-white mt-4" id="nearestScheduleName">Belum ada jadwal</p>
+                        <p class="text-sm text-gray-500" id="nearestScheduleTime">Tambahkan jadwal kuliah</p>
                     </div>
                 </div>
                 <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
@@ -145,17 +145,7 @@
                                 <th class="p-3">AKSI</th>
                             </tr>
                         </thead>
-                        <tbody id="scheduleTableBody">
-                            <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                <td class="p-3 font-bold">Senin</td>
-                                <td class="p-3">10:00 - 12:30</td>
-                                <td class="p-3">Algoritma Lanjut</td>
-                                <td class="p-3">Lab Komputer 1</td>
-                                <td class="p-3">
-                                    <button class="text-red-500 hover:underline">Hapus</button>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="scheduleTableBody"></tbody>
                     </table>
                 </div>
             </section>
@@ -185,7 +175,7 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-blue-500 text-white">
-                                <th class="p-3">MATA PELAJARAN</th>
+                                <th class="p-3">MATA KULIAH</th>
                                 <th class="p-3">NAMA TUGAS</th>
                                 <th class="p-3">STATUS</th>
                                 <th class="p-3">DEADLINE</th>
@@ -203,31 +193,101 @@
                 <h2 class="text-2xl font-bold mb-6">Ruang Produktivitas</h2>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- Pomodoro Timer -->
-                    <div class="bg-white dark:bg-gray-800 p-8 rounded-lg shadow text-center">
-                        <h3 class="text-xl font-bold mb-2">Pomodoro Timer</h3>
-                        <p class="text-gray-500 mb-6">Fokus pada tugas, abaikan distraksi.</p>
-                        <div class="text-7xl font-bold mb-8 text-blue-600 dark:text-blue-400" id="timeDisplay">25:00</div>
-                        <div class="flex justify-center gap-4">
-                            <button id="btnStart" class="bg-green-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-green-600">Mulai</button>
-                            <button id="btnPause" class="bg-yellow-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-yellow-600">Jeda</button>
-                            <button id="btnReset" class="bg-red-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-600">Reset</button>
+                    <div class="bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-lg shadow text-center">
+                        <div class="flex justify-between items-center gap-2 mb-4">
+                            <h3 class="text-xl font-bold">Pomodoro Timer</h3>
+                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                                <span id="pomodoroStatus" class="rounded-full bg-gray-100 dark:bg-gray-700 px-2.5 py-1" role="status">Siap</span>
+                            </div>
                         </div>
+                        <div class="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 dark:bg-gray-700 p-1 mb-4" role="group" aria-label="Mode timer">
+                            <button type="button" data-pomodoro-mode="FOCUS" aria-pressed="true" class="pomodoro-mode-button rounded-md px-2 py-2 text-xs sm:text-sm font-medium bg-white dark:bg-gray-600 shadow text-blue-700 dark:text-blue-200">Fokus</button>
+                            <button type="button" data-pomodoro-mode="SHORT_BREAK" aria-pressed="false" class="pomodoro-mode-button rounded-md px-2 py-2 text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Istirahat Singkat</button>
+                            <button type="button" data-pomodoro-mode="LONG_BREAK" aria-pressed="false" class="pomodoro-mode-button rounded-md px-2 py-2 text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Istirahat Panjang</button>
+                        </div>
+                        <p id="pomodoroGuide" class="text-sm text-gray-500 dark:text-gray-400 mb-4">Fokus pada tugas, abaikan distraksi.</p>
+                        <div id="timeDisplay" class="text-6xl sm:text-7xl font-bold mb-3 text-blue-600 dark:text-blue-400" aria-live="off">25:00</div>
+                        <div
+                            class="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700 mb-4"
+                            role="progressbar"
+                            aria-label="Progres timer"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow="0"
+                        >
+                            <div id="pomodoroProgress" class="h-full w-0 rounded-full bg-blue-500 dark:bg-blue-400 transition-[width] duration-300"></div>
+                        </div>
+                        <div id="pomodoroPresets" class="flex flex-wrap justify-center gap-2 mb-4" role="group" aria-label="Preset durasi"></div>
+                        <div class="flex flex-wrap justify-center items-end gap-2 mb-4">
+                            <div class="text-left">
+                                <label for="pomodoroCustomMinutes" class="block text-xs text-gray-600 dark:text-gray-300 mb-1">Durasi custom (menit)</label>
+                                <input id="pomodoroCustomMinutes" type="number" min="1" max="180" step="1" inputmode="numeric" class="w-32 border border-gray-300 rounded-lg p-2 dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" aria-describedby="pomodoroCustomError">
+                            </div>
+                            <button id="pomodoroCustomSet" type="button" class="rounded-lg bg-gray-200 dark:bg-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-300 dark:hover:bg-gray-600">Atur</button>
+                        </div>
+                        <p id="pomodoroCustomError" class="hidden text-left text-xs text-red-600 dark:text-red-400 mb-3" role="alert"></p>
+                        <div class="flex justify-center gap-3">
+                            <button id="btnStart" type="button" class="bg-green-600 text-white px-5 py-2.5 rounded-lg font-bold hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">Mulai</button>
+                            <button id="btnPause" type="button" class="bg-yellow-500 text-gray-900 px-5 py-2.5 rounded-lg font-bold hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed">Jeda</button>
+                            <button id="btnReset" type="button" class="bg-red-600 text-white px-5 py-2.5 rounded-lg font-bold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed">Reset</button>
+                        </div>
+                        <div class="mt-5 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
+                            <p class="text-sm text-gray-600 dark:text-gray-300">Sesi Fokus Selesai hari ini: <span id="pomodoroFocusCount" class="font-bold text-gray-900 dark:text-white">0</span></p>
+                            <button id="pomodoroResetCount" type="button" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Reset counter</button>
+                        </div>
+                        <p id="pomodoroMessage" class="hidden mt-3 text-sm" role="status" aria-live="polite"></p>
+                        <div id="pomodoroNextSuggestion" class="hidden mt-3 rounded-lg bg-blue-50 dark:bg-blue-900/30 p-3">
+                            <p id="pomodoroNextText" class="text-sm text-blue-800 dark:text-blue-200"></p>
+                            <button id="pomodoroNextButton" type="button" class="mt-2 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700"></button>
+                        </div>
+                        <button id="savePomodoroSession" type="button" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Simpan Sesi 25 Menit</button>
+                        <p id="studySessionMessage" class="mt-3 text-sm hidden" role="status"></p>
                     </div>
 
                     <!-- Blurting / Feynman Canvas -->
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow flex flex-col">
-                        <div class="flex justify-between items-center mb-4">
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+                        <div class="flex justify-between items-center mb-4 gap-3">
                             <h3 class="text-xl font-bold">Blurting / Feynman Canvas</h3>
-                            <select class="border p-1 rounded dark:bg-gray-700 text-sm">
-                                <option>Mode Blurting</option>
-                                <option>Mode Feynman</option>
+                            <select id="studyMethodSelect" class="border border-gray-300 p-2 rounded dark:bg-gray-700 dark:border-gray-600 text-sm" aria-label="Pilih mode belajar">
+                                <option value="BLURTING">Mode Blurting</option>
+                                <option value="FEYNMAN">Mode Feynman</option>
                             </select>
                         </div>
-                        <p class="text-sm text-gray-500 mb-2">Tuliskan semua yang kamu ingat dengan bahasamu sendiri tanpa melihat catatan.</p>
-                        <textarea class="w-full flex-1 p-4 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Mulai mengetik di sini..."></textarea>
-                        <div class="mt-4 flex justify-end">
-                            <button class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Simpan Sesi</button>
+                        <p id="studyMethodGuide" class="text-sm text-gray-600 dark:text-gray-300 mb-4">Tutup catatanmu, lalu tuliskan semua poin yang kamu ingat dengan cepat tanpa melihat materi.</p>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="studyTopic" class="block text-sm font-medium mb-1">Topik / Mata Kuliah <span class="text-gray-500 dark:text-gray-400 font-normal">(opsional)</span></label>
+                                <input id="studyTopic" type="text" maxlength="200" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: Struktur Data">
+                            </div>
+                            <div>
+                                <label id="studyNotesLabel" for="studyNotes" class="block text-sm font-medium mb-1">Poin yang diingat</label>
+                                <textarea id="studyNotes" rows="6" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Tuliskan semua poin yang kamu ingat..."></textarea>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400"><span id="studyWordCount">0</span> kata</p>
+                            </div>
+                            <div id="studyGapsField" class="hidden">
+                                <label for="studyGaps" class="block text-sm font-medium mb-1">Bagian yang masih bingung / perlu dicek ulang</label>
+                                <textarea id="studyGaps" rows="3" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Catat bagian yang belum kamu pahami..."></textarea>
+                            </div>
+                            <div class="flex flex-col items-end gap-2">
+                                <button id="saveStudyNotes" type="button" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Simpan Sesi</button>
+                                <p id="studyNotesMessage" class="hidden text-sm" role="status" aria-live="polite"></p>
+                            </div>
                         </div>
+
+                        <section class="mt-8 border-t border-gray-200 dark:border-gray-700 pt-6" aria-labelledby="studyHistoryHeading">
+                            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                                <div>
+                                    <h4 id="studyHistoryHeading" class="text-lg font-bold">Riwayat Sesi Tersimpan</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sesi tersimpan pada akunmu.</p>
+                                </div>
+                                <div class="flex gap-2" role="group" aria-label="Filter riwayat sesi">
+                                    <button type="button" data-study-filter="ALL" aria-pressed="true" class="study-filter-button px-3 py-1 rounded-full text-sm bg-blue-600 dark:bg-blue-500 text-white">Semua</button>
+                                    <button type="button" data-study-filter="BLURTING" aria-pressed="false" class="study-filter-button px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">Blurting</button>
+                                    <button type="button" data-study-filter="FEYNMAN" aria-pressed="false" class="study-filter-button px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">Feynman</button>
+                                </div>
+                            </div>
+                            <div id="studyHistoryList" class="space-y-3" aria-live="polite"></div>
+                        </section>
                     </div>
                 </div>
             </section>

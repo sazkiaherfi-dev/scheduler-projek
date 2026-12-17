@@ -97,7 +97,7 @@ router.post('/', async (req, res) => {
             return res.status(201).json(newTask);
         }
         console.error("Error Simpan Task:", error);
-        res.status(500).json({ error: "Gagal menyimpan tugas", detail: error.message });
+        res.status(500).json({ error: "Gagal menyimpan tugas" });
     }
 });
 

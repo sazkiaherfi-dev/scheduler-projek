@@ -6,6 +6,7 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "test": "jest",
+    "build": "node --check index.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -202,39 +202,512 @@ const formTambahJadwal = document.getElementById('formTambahJadwal');
 const scheduleTableBody = document.getElementById('scheduleTableBody');
 
 if (formTambahJadwal) {
-    formTambahJadwal.addEventListener('submit', function(e) {
-        e.preventDefault(); // Mencegah halaman refresh saat tombol simpan diklik
-
-        // Ambil nilai dari input form
+    formTambahJadwal.addEventListener('submit', async function(e) {
+        e.preventDefault();
         const mataPelajaran = document.getElementById('inputMatkul').value;
         const hari = document.getElementById('inputHari').value;
         const jamMulai = document.getElementById('inputJamMulai').value;
         const jamSelesai = document.getElementById('inputJamSelesai').value;
         const catatan = document.getElementById('inputCatatan').value;
+        if (jamSelesai <= jamMulai) {
+            alert('Jam selesai harus lebih akhir dari jam mulai.');
+            return;
+        }
 
-        // Buat elemen baris tabel baru (<tr>)
-        const tr = document.createElement('tr');
-        tr.className = 'border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700';
-        
-        // Masukkan data ke dalam sel tabel (<td>)
-        tr.innerHTML = `
-            <td class="p-3 font-bold">${hari}</td>
-            <td class="p-3">${jamMulai} - ${jamSelesai}</td>
-            <td class="p-3">${mataPelajaran}</td>
-            <td class="p-3">${catatan}</td>
-            <td class="p-3">
-                <button class="text-red-500 hover:underline" onclick="this.closest('tr').remove()">Hapus</button>
-            </td>
-        `;
+        try {
+            const response = await fetch('/api/schedules', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    courseName: mataPelajaran,
+                    dayOfWeek: hari,
+                    startTime: jamMulai,
+                    endTime: jamSelesai,
+                    room: catatan
+                })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Gagal menyimpan jadwal');
 
-        // Tambahkan baris baru ke dalam tabel
-        scheduleTableBody.appendChild(tr);
-
-        // Tutup modal form dan kosongkan isian form
-        closeModal('modalJadwal');
-        formTambahJadwal.reset();
+            closeModal('modalJadwal');
+            formTambahJadwal.reset();
+            await loadSchedules();
+        } catch (error) {
+            alert(error.message || 'Jadwal gagal disimpan.');
+        }
     });
 }
+
+let allSchedules = [];
+
+function createScheduleCell(text) {
+    const cell = document.createElement('td');
+    cell.className = 'p-3';
+    cell.textContent = text;
+    return cell;
+}
+
+function sortSchedules(schedules) {
+    const dayOrder = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    return [...schedules].sort((a, b) =>
+        dayOrder.indexOf(a.dayOfWeek) - dayOrder.indexOf(b.dayOfWeek) ||
+        a.startTime.localeCompare(b.startTime)
+    );
+}
+
+function renderSchedules() {
+    if (!scheduleTableBody) return;
+
+    scheduleTableBody.replaceChildren();
+    allSchedules = sortSchedules(allSchedules);
+
+    if (allSchedules.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.className = 'p-3 text-center text-gray-500';
+        cell.textContent = 'Belum ada jadwal kuliah.';
+        row.appendChild(cell);
+        scheduleTableBody.appendChild(row);
+    } else {
+        allSchedules.forEach(schedule => {
+            const row = document.createElement('tr');
+            row.className = 'border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700';
+
+            const dayCell = createScheduleCell(schedule.dayOfWeek);
+            dayCell.className = 'p-3 font-bold';
+            const timeCell = createScheduleCell(`${schedule.startTime} - ${schedule.endTime}`);
+            const courseCell = createScheduleCell(schedule.courseName);
+            const roomCell = createScheduleCell(schedule.room || '-');
+            const actionCell = createScheduleCell('');
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'text-red-500 hover:underline';
+            deleteButton.textContent = 'Hapus';
+            deleteButton.dataset.deleteSchedule = String(schedule.id);
+            actionCell.appendChild(deleteButton);
+
+            row.append(dayCell, timeCell, courseCell, roomCell, actionCell);
+            scheduleTableBody.appendChild(row);
+        });
+    }
+
+    const nearestName = document.getElementById('nearestScheduleName');
+    const nearestTime = document.getElementById('nearestScheduleTime');
+    if (allSchedules.length) {
+        if (nearestName) nearestName.textContent = allSchedules[0].courseName;
+        if (nearestTime) nearestTime.textContent =
+            `${allSchedules[0].dayOfWeek}, ${allSchedules[0].startTime} - ${allSchedules[0].endTime}`;
+    } else {
+        if (nearestName) nearestName.textContent = 'Belum ada jadwal';
+        if (nearestTime) nearestTime.textContent = 'Tambahkan jadwal kuliah';
+    }
+}
+
+async function loadSchedules() {
+    if (!scheduleTableBody) return;
+
+    try {
+        const response = await fetch('/api/schedules');
+        const schedules = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(schedules.error || 'Gagal memuat jadwal');
+        if (!Array.isArray(schedules)) throw new Error('Data jadwal tidak valid');
+
+        allSchedules = schedules;
+        renderSchedules();
+    } catch (error) {
+        console.error('Gagal memuat jadwal:', error);
+        allSchedules = [];
+        renderSchedules();
+    }
+}
+
+if (scheduleTableBody) {
+    scheduleTableBody.addEventListener('click', async event => {
+        const button = event.target.closest('[data-delete-schedule]');
+        if (!button) return;
+
+        if (!confirm('Hapus jadwal ini? Tindakan ini tidak dapat dibatalkan.')) return;
+
+        button.disabled = true;
+        try {
+            const response = await fetch(`/api/schedules/${button.dataset.deleteSchedule}`, {
+                method: 'DELETE'
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Gagal menghapus jadwal');
+            await loadSchedules();
+        } catch (error) {
+            alert(error.message || 'Jadwal gagal dihapus.');
+            button.disabled = false;
+        }
+    });
+}
+
+loadSchedules();
+
+function showStudySessionMessage(message, isError = false) {
+    const messageElement = document.getElementById('studySessionMessage');
+    if (!messageElement) return;
+    messageElement.textContent = message;
+    messageElement.classList.remove('hidden', 'text-red-600', 'text-green-600');
+    messageElement.classList.add(isError ? 'text-red-600' : 'text-green-600');
+}
+
+async function saveStudySession({ methodType, durationMinutes, notes = '', canvas }) {
+    const response = await fetch('/api/study-sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ methodType, durationMinutes, notes, ...(canvas ? { canvas } : {}) })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(result.error || 'Gagal menyimpan sesi belajar');
+    }
+    return result;
+}
+
+const savePomodoroButton = document.getElementById('savePomodoroSession');
+if (savePomodoroButton) {
+    savePomodoroButton.addEventListener('click', async () => {
+        savePomodoroButton.disabled = true;
+        try {
+            const timerInfo = window.getPomodoroSessionInfo?.();
+            await saveStudySession({
+                methodType: 'POMODORO',
+                durationMinutes: timerInfo?.durationMinutes || 25,
+                notes: timerInfo?.label ? `Mode: ${timerInfo.label}` : ''
+            });
+            showStudySessionMessage('Sesi Pomodoro berhasil disimpan.');
+        } catch (error) {
+            showStudySessionMessage(error.message || 'Sesi Pomodoro gagal disimpan.', true);
+        } finally {
+            savePomodoroButton.disabled = false;
+        }
+    });
+}
+
+const studyMethodSelect = document.getElementById('studyMethodSelect');
+const studyMethodGuide = document.getElementById('studyMethodGuide');
+const studyTopicInput = document.getElementById('studyTopic');
+const studyNotesInput = document.getElementById('studyNotes');
+const studyNotesLabel = document.getElementById('studyNotesLabel');
+const studyWordCount = document.getElementById('studyWordCount');
+const studyGapsField = document.getElementById('studyGapsField');
+const studyGapsInput = document.getElementById('studyGaps');
+const studyNotesMessage = document.getElementById('studyNotesMessage');
+const studyHistoryList = document.getElementById('studyHistoryList');
+const saveStudyNotesButton = document.getElementById('saveStudyNotes');
+const studyFilterButtons = document.querySelectorAll('[data-study-filter]');
+let savedStudySessions = [];
+let currentStudyFilter = 'ALL';
+let studyNotesMessageTimeout;
+
+function countStudyWords(text) {
+    const trimmed = text.trim();
+    return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function updateStudyMethod() {
+    if (!studyMethodSelect) return;
+    const isFeynman = studyMethodSelect.value === 'FEYNMAN';
+    if (studyMethodGuide) {
+        studyMethodGuide.textContent = isFeynman
+            ? 'Jelaskan topik ini dengan bahasa sederhana seolah mengajari pemula, lalu catat bagian yang belum kamu pahami.'
+            : 'Tutup catatanmu, lalu tuliskan semua poin yang kamu ingat dengan cepat tanpa melihat materi.';
+    }
+    if (studyNotesLabel) {
+        studyNotesLabel.textContent = isFeynman ? 'Penjelasan sederhana' : 'Poin yang diingat';
+    }
+    if (studyNotesInput) {
+        studyNotesInput.placeholder = isFeynman
+            ? 'Jelaskan topik ini dengan bahasa sederhana...'
+            : 'Tuliskan semua poin yang kamu ingat...';
+    }
+    if (studyGapsField) studyGapsField.classList.toggle('hidden', !isFeynman);
+}
+
+function showStudyNotesMessage(message, isError = false, autoHide = false) {
+    if (!studyNotesMessage) return;
+    clearTimeout(studyNotesMessageTimeout);
+    studyNotesMessage.textContent = message;
+    studyNotesMessage.classList.remove('hidden', 'text-red-600', 'dark:text-red-400', 'text-green-600', 'dark:text-green-400');
+    studyNotesMessage.classList.add(
+        isError ? 'text-red-600' : 'text-green-600',
+        isError ? 'dark:text-red-400' : 'dark:text-green-400'
+    );
+    if (autoHide) {
+        studyNotesMessageTimeout = setTimeout(() => {
+            studyNotesMessage.classList.add('hidden');
+        }, 2500);
+    }
+}
+
+function normalizeStudySession(session) {
+    let canvasData = null;
+    if (typeof session.notes === 'string') {
+        try {
+            const parsedNotes = JSON.parse(session.notes);
+            if (parsedNotes?.canvasVersion === 1 && typeof parsedNotes.content === 'string') {
+                canvasData = parsedNotes;
+            }
+        } catch (error) {
+            // Legacy canvas notes are stored as plain text.
+        }
+    }
+    const content = canvasData?.content || session.notes || '';
+    return {
+        id: session.id,
+        mode: session.methodType,
+        topic: canvasData?.topic || '',
+        content,
+        gaps: canvasData?.gaps || '',
+        wordCount: Number.isInteger(canvasData?.wordCount)
+            ? canvasData.wordCount
+            : countStudyWords(content),
+        createdAt: session.completedAt || session.createdAt
+    };
+}
+
+function makeStudyHistoryText(tagName, text, className) {
+    const element = document.createElement(tagName);
+    element.className = className;
+    element.textContent = text;
+    return element;
+}
+
+function renderStudyHistory() {
+    if (!studyHistoryList) return;
+    studyHistoryList.replaceChildren();
+    const filteredSessions = savedStudySessions
+        .filter(session => currentStudyFilter === 'ALL' || session.mode === currentStudyFilter)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    if (!filteredSessions.length) {
+        const emptyState = document.createElement('div');
+        emptyState.className = 'rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 p-6 text-center text-sm text-gray-500 dark:text-gray-300';
+        emptyState.textContent = currentStudyFilter === 'ALL'
+            ? 'Belum ada sesi tersimpan. Catatan yang kamu simpan akan muncul di sini.'
+            : `Belum ada sesi ${currentStudyFilter === 'FEYNMAN' ? 'Feynman' : 'Blurting'} tersimpan.`;
+        studyHistoryList.appendChild(emptyState);
+        return;
+    }
+
+    filteredSessions.forEach(session => {
+        const isFeynman = session.mode === 'FEYNMAN';
+        const article = document.createElement('article');
+        article.className = 'rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 p-4';
+
+        const heading = document.createElement('div');
+        heading.className = 'flex flex-wrap items-start justify-between gap-3';
+        const headingInfo = document.createElement('div');
+        headingInfo.className = 'flex flex-wrap items-center gap-2';
+        const badge = makeStudyHistoryText(
+            'span',
+            isFeynman ? 'Feynman' : 'Blurting',
+            isFeynman
+                ? 'rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200 px-2.5 py-1 text-xs font-semibold'
+                : 'rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200 px-2.5 py-1 text-xs font-semibold'
+        );
+        const topic = makeStudyHistoryText(
+            'h5',
+            session.topic || 'Tanpa Judul',
+            'font-semibold text-gray-900 dark:text-gray-100'
+        );
+        headingInfo.append(badge, topic);
+
+        const timestamp = new Date(session.createdAt);
+        const dateText = Number.isNaN(timestamp.getTime())
+            ? 'Tanggal tidak tersedia'
+            : new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            }).format(timestamp);
+        const meta = makeStudyHistoryText(
+            'p',
+            `${dateText} WIB · ${session.wordCount} kata`,
+            'text-xs text-gray-500 dark:text-gray-400'
+        );
+        heading.append(headingInfo, meta);
+
+        const content = makeStudyHistoryText(
+            'p',
+            session.content,
+            'mt-3 whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-200'
+        );
+        article.append(heading, content);
+
+        if (isFeynman && session.gaps) {
+            const gapsSection = document.createElement('div');
+            gapsSection.className = 'mt-3 rounded-md bg-amber-50 dark:bg-amber-900/20 p-3';
+            gapsSection.appendChild(makeStudyHistoryText(
+                'p',
+                'Yang masih bingung',
+                'text-xs font-semibold text-amber-800 dark:text-amber-200 mb-1'
+            ));
+            gapsSection.appendChild(makeStudyHistoryText(
+                'p',
+                session.gaps,
+                'whitespace-pre-wrap break-words text-sm text-amber-900 dark:text-amber-100'
+            ));
+            article.appendChild(gapsSection);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'mt-4 flex justify-end gap-2';
+        const loadButton = makeStudyHistoryText(
+            'button',
+            'Muat ke Form',
+            'rounded border border-blue-600 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-gray-700'
+        );
+        loadButton.type = 'button';
+        loadButton.dataset.studyAction = 'load';
+        loadButton.dataset.studyId = String(session.id);
+        const deleteButton = makeStudyHistoryText(
+            'button',
+            'Hapus',
+            'rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-300 dark:hover:bg-gray-700'
+        );
+        deleteButton.type = 'button';
+        deleteButton.dataset.studyAction = 'delete';
+        deleteButton.dataset.studyId = String(session.id);
+        actions.append(loadButton, deleteButton);
+        article.appendChild(actions);
+        studyHistoryList.appendChild(article);
+    });
+}
+
+async function loadStudySessions() {
+    if (!studyHistoryList) return;
+    try {
+        const response = await fetch('/api/study-sessions', { credentials: 'same-origin' });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Gagal memuat riwayat sesi');
+        if (!Array.isArray(result)) throw new Error('Data riwayat sesi tidak valid');
+        savedStudySessions = result
+            .filter(session => ['BLURTING', 'FEYNMAN'].includes(session.methodType))
+            .map(normalizeStudySession);
+        renderStudyHistory();
+    } catch (error) {
+        console.error('Gagal memuat riwayat sesi belajar:', error);
+        studyHistoryList.replaceChildren(makeStudyHistoryText(
+            'p',
+            error.message || 'Riwayat sesi gagal dimuat.',
+            'rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-700 dark:text-red-300'
+        ));
+    }
+}
+
+if (studyMethodSelect) {
+    studyMethodSelect.addEventListener('change', updateStudyMethod);
+    updateStudyMethod();
+}
+
+if (studyNotesInput && studyWordCount) {
+    studyNotesInput.addEventListener('input', () => {
+        studyWordCount.textContent = String(countStudyWords(studyNotesInput.value));
+    });
+}
+
+studyFilterButtons.forEach(button => {
+    button.addEventListener('click', () => {
+        currentStudyFilter = button.dataset.studyFilter;
+        studyFilterButtons.forEach(filterButton => {
+            const isActive = filterButton === button;
+            filterButton.setAttribute('aria-pressed', String(isActive));
+            filterButton.className = isActive
+                ? 'study-filter-button px-3 py-1 rounded-full text-sm bg-blue-600 dark:bg-blue-500 text-white'
+                : 'study-filter-button px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200';
+        });
+        renderStudyHistory();
+    });
+});
+
+if (saveStudyNotesButton) {
+    saveStudyNotesButton.addEventListener('click', async () => {
+        const content = studyNotesInput?.value || '';
+        if (!content.trim()) {
+            showStudyNotesMessage('Isi catatan utama sebelum menyimpan sesi.', true);
+            return;
+        }
+
+        const mode = studyMethodSelect?.value === 'FEYNMAN' ? 'FEYNMAN' : 'BLURTING';
+        const canvas = {
+            topic: studyTopicInput?.value.trim() || '',
+            content,
+            gaps: mode === 'FEYNMAN' ? studyGapsInput?.value || '' : ''
+        };
+        saveStudyNotesButton.disabled = true;
+        try {
+            const result = await saveStudySession({
+                methodType: mode,
+                durationMinutes: 1,
+                canvas
+            });
+            const savedSession = normalizeStudySession(result);
+            savedStudySessions = [
+                savedSession,
+                ...savedStudySessions.filter(session => String(session.id) !== String(savedSession.id))
+            ];
+            renderStudyHistory();
+            if (studyTopicInput) studyTopicInput.value = '';
+            if (studyNotesInput) studyNotesInput.value = '';
+            if (studyGapsInput) studyGapsInput.value = '';
+            if (studyWordCount) studyWordCount.textContent = '0';
+            if (studyMethodSelect) studyMethodSelect.value = 'BLURTING';
+            updateStudyMethod();
+            showStudyNotesMessage('Sesi berhasil disimpan.', false, true);
+        } catch (error) {
+            showStudyNotesMessage(error.message || 'Sesi gagal disimpan.', true);
+        } finally {
+            saveStudyNotesButton.disabled = false;
+        }
+    });
+}
+
+if (studyHistoryList) {
+    studyHistoryList.addEventListener('click', async event => {
+        const button = event.target.closest('button[data-study-action]');
+        if (!button) return;
+
+        const session = savedStudySessions.find(item => String(item.id) === button.dataset.studyId);
+        if (!session) return;
+
+        if (button.dataset.studyAction === 'load') {
+            if (studyMethodSelect) studyMethodSelect.value = session.mode;
+            if (studyTopicInput) studyTopicInput.value = session.topic;
+            if (studyNotesInput) studyNotesInput.value = session.content;
+            if (studyGapsInput) studyGapsInput.value = session.gaps;
+            if (studyWordCount) studyWordCount.textContent = String(countStudyWords(session.content));
+            updateStudyMethod();
+            showStudyNotesMessage('Sesi dimuat ke form.');
+            return;
+        }
+
+        if (button.dataset.studyAction === 'delete') {
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/study-sessions/${encodeURIComponent(session.id)}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || 'Gagal menghapus sesi');
+                savedStudySessions = savedStudySessions.filter(item =>
+                    String(item.id) !== String(session.id)
+                );
+                renderStudyHistory();
+                showStudyNotesMessage('Sesi berhasil dihapus.', false, true);
+            } catch (error) {
+                showStudyNotesMessage(error.message || 'Sesi gagal dihapus.', true);
+                button.disabled = false;
+            }
+        }
+    });
+}
+
+loadStudySessions();
 
 // ==========================================
 // 5. LOGIKA DATA TUGAS DARI API
