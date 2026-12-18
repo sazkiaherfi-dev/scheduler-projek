@@ -1,16 +1,29 @@
-describe('US-02: Task Management', () => {
-  // Fungsi logika sederhana
-  const createTask = (title) => ({ title, status: 'PENDING' });
-  const completeTask = (task) => ({ ...task, status: 'COMPLETED' });
+const {
+    createSessionToken,
+    getSessionUserId,
+    SESSION_COOKIE
+} = require('../middleware/auth');
 
-  test('Tugas baru otomatis berstatus PENDING', () => {
-    const task = createTask('Tugas Web');
-    expect(task.status).toBe('PENDING');
-  });
+describe('Token autentikasi', () => {
+    test('mengambil ID pengguna dari token bertanda tangan yang valid', () => {
+        const token = createSessionToken(42);
+        const request = {
+            headers: { cookie: `${SESSION_COOKIE}=${token}` }
+        };
 
-  test('Fungsi completeTask mengubah status menjadi COMPLETED', () => {
-    const task = createTask('Tugas Web');
-    const updatedTask = completeTask(task);
-    expect(updatedTask.status).toBe('COMPLETED');
-  });
+        expect(getSessionUserId(request)).toBe(42);
+    });
+
+    test('menolak token yang kedaluwarsa atau dimodifikasi', () => {
+        const expiredToken = createSessionToken(42, 0);
+        const expiredRequest = {
+            headers: { cookie: `${SESSION_COOKIE}=${expiredToken}` }
+        };
+        const modifiedRequest = {
+            headers: { cookie: `${SESSION_COOKIE}=invalid.signature` }
+        };
+
+        expect(getSessionUserId(expiredRequest)).toBeNull();
+        expect(getSessionUserId(modifiedRequest)).toBeNull();
+    });
 });

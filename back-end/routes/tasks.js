@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { requireAuth } = require('../middleware/auth');
+const { prepareTaskInput } = require('./task-validation');
 const prisma = new PrismaClient();
 
 router.use(requireAuth);
@@ -40,30 +41,18 @@ router.get('/', async (req, res) => {
 
 // POST: Tambah tugas baru
 router.post('/', async (req, res) => {
-    const body = req.body || {};
-    const title = typeof body.title === 'string' ? body.title.trim() : '';
-    const rawDeadline = body.deadline;
-    const deadlineDate = typeof rawDeadline === 'string' ? new Date(rawDeadline) : null;
-
-    if (!title) {
-        return res.status(400).json({ error: 'Judul tugas wajib diisi' });
+    const taskInput = prepareTaskInput(req.body);
+    if (taskInput.error) {
+        return res.status(400).json({ error: taskInput.error });
     }
-
-    if (!deadlineDate || Number.isNaN(deadlineDate.getTime())) {
-        return res.status(400).json({ error: 'Deadline tidak valid' });
-    }
-
-    const course = typeof body.course === 'string' ? body.course.trim() : '';
-    const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
-    const description = typeof body.description === 'string' ? body.description.trim() : '';
-    const matkul = course || subject || 'Umum';
+    const { title, deadlineDate, description } = taskInput.data;
 
     if (isDemoFallback(req)) {
         const newTask = {
             id: nextDemoTaskId++,
             userId: 999999,
             title,
-            description: description || matkul,
+            description,
             deadline: deadlineDate.toISOString(),
             status: 'PENDING'
         };
@@ -76,7 +65,7 @@ router.post('/', async (req, res) => {
             data: {
                 userId: req.userId,
                 title,
-                description: description || matkul,
+                description,
                 deadline: deadlineDate,
                 status: 'PENDING'
             }
@@ -89,7 +78,7 @@ router.post('/', async (req, res) => {
                 id: nextDemoTaskId++,
                 userId: req.userId,
                 title,
-                description: description || matkul,
+                description,
                 deadline: deadlineDate.toISOString(),
                 status: 'PENDING'
             };

@@ -20,8 +20,14 @@ const POMODORO_MODES = {
 };
 
 function isValidPomodoroDuration(value) {
-    if (typeof value === 'string' && !value.trim()) return false;
-    const minutes = Number(value);
+    let minutes = value;
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (!/^\d+$/.test(trimmed)) return false;
+        minutes = Number(trimmed);
+    } else if (typeof value !== 'number') {
+        return false;
+    }
     return Number.isInteger(minutes) && minutes >= 1 && minutes <= 180;
 }
 

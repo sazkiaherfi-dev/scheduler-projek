@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { requireAuth } = require('../middleware/auth');
+const { prepareStudyCanvasNotes } = require('./study-session-validation');
 
 const prisma = new PrismaClient();
 const VALID_METHODS = ['POMODORO', 'BLURTING', 'FEYNMAN'];
@@ -54,20 +55,11 @@ router.post('/', async (req, res) => {
     }
 
     if (canvas !== undefined) {
-        if (!canvas || typeof canvas !== 'object' || Array.isArray(canvas)) {
-            return res.status(400).json({ error: 'Data canvas tidak valid' });
+        const canvasResult = prepareStudyCanvasNotes(methodType, canvas);
+        if (canvasResult.error) {
+            return res.status(400).json({ error: canvasResult.error });
         }
-        const topic = typeof canvas.topic === 'string' ? canvas.topic.trim() : '';
-        const content = typeof canvas.content === 'string' ? canvas.content : '';
-        const gaps = typeof canvas.gaps === 'string' ? canvas.gaps : '';
-        if (!content.trim()) {
-            return res.status(400).json({ error: 'Catatan sesi tidak boleh kosong' });
-        }
-        if (topic.length > 200 || content.length > 15000 || gaps.length > 10000) {
-            return res.status(400).json({ error: 'Topik atau catatan sesi melebihi batas karakter' });
-        }
-        const wordCount = content.trim().split(/\s+/).length;
-        notes = JSON.stringify({ canvasVersion: 1, topic, content, gaps, wordCount });
+        notes = canvasResult.notes;
     } else if (notes.length > 5000) {
         return res.status(400).json({ error: 'Catatan sesi maksimal 5000 karakter' });
     }
