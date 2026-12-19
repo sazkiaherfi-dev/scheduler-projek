@@ -1,0 +1,23 @@
+# Tugas Pertemuan 11 (P11) — CI/CD Pipeline & Git Branching
+
+- **Nama:** Sazkia Herfi Sakinah
+- **Project:** Scheduler Web App (`sazkiaherfi-dev/scheduler-projek`)
+- **Production URL:** https://scheduler-projek.vercel.app
+
+## Alur Branching
+- `v1.0`: baseline stabil sebelum perubahan P11
+- `v1.0_dev`: pengembangan, 200 unit test, pengujian CI/CD, dan deploy staging/preview
+- `v1.1`: branch rilis setelah pipeline kembali lulus
+
+## Riwayat Pengujian CI/CD (Branch `v1.0_dev`)
+| Run | Commit | Hasil | Durasi | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| `#1` | `b403b03` | Failed | 1m 27s | Run awal sebelum perbaikan konfigurasi path Vercel CLI |
+| `#2` | `fe1a151` | Passed | 1m 21s | Pipeline pertama lulus penuh setelah menghapus `working-directory` yang bentrok |
+| `#3` | `e69e2aa` | Failed | 26s | Simulasi 1 UT failed — pipeline langsung terhenti sehingga build & deploy diblokir |
+| `#4` | `307320e` | Passed | 1m 24s | Unit test dikembalikan lulus — pipeline hijau penuh hingga deploy staging |
+
+## Tautan Penting
+- Branch `v1.0_dev`: https://github.com/sazkiaherfi-dev/scheduler-projek/tree/v1.0_dev
+- Branch `v1.1`: https://github.com/sazkiaherfi-dev/scheduler-projek/tree/v1.1
+- Riwayat GitHub Actions: https://github.com/sazkiaherfi-dev/scheduler-projek/actions
