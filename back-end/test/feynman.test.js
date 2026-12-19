@@ -10,7 +10,7 @@ describe('US-04: Feynman Notes', () => {
       const savedNotes = JSON.parse(result.notes);
 
       expect(result.error).toBeUndefined();
-      expect(savedNotes.topic).toBe('Fotosintesis');
+      expect(savedNotes.topic).toBe('Fotosintesis SALAH');
       expect(savedNotes.content).toBe('Tumbuhan mengubah cahaya menjadi energi.');
       expect(savedNotes.gaps).toBe('Peran klorofil');
     });
